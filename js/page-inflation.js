@@ -58,7 +58,8 @@ function build() {
       `Series break, January 2024: the CPI base year changed from 2018=100 to 2022=100 and coverage widened from 90 cities to 150 regencies/cities. Index levels are not comparable across the break, so this page plots the <em>published rates</em> only and never recomputes them.`,
       `Monthly values run from January 2023; for 2020–2022 the series holds December values only, drawn on the chart as a separate dashed context segment.`,
     ],
-    chartTitle: 'Annual consumer price inflation, Indonesia, Jan 2023 – Oct 2026 (% year-on-year)',
+    chartTitle: 'Annual consumer price inflation, Indonesia (% year-on-year)',
+    chartSub: 'Monthly Jan 2023–Oct 2026, with annual (December) context from 2020',
     chartSvg,
     chartValue: `Selected: ${monthLabel(latest[0], true)}: ${fmtPct(latest[1])} yoy (latest). Tap, click or focus any point for its value.`,
     chartNote: 'Solid line: monthly readings, January 2023 – October 2026. Dashed segment: December 2020, 2021 and 2022 only — annual context, not a monthly path. Vertical dashed line: January 2024, where the CPI base year and coverage changed. Source: BPS consumer price releases (listed below).',
@@ -81,4 +82,4 @@ function build() {
 }
 
 export function render() { return indicatorPage(build()); }
-export function mount() { mountIndicator(build()); }
+export function mount() { mountIndicator(build); }
