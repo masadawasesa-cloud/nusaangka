@@ -44,10 +44,16 @@ function sourceIndex(rows) {
   const list = [];
   const seen = new Map();
   const idx = rows.map(r => {
-    const key = r.source_url;
+    // Dedupe on the full source identity, never the URL alone: one BPS
+    // statistical-table URL carries rows published in different releases,
+    // and keying on the URL alone collapsed them onto the first row's
+    // release date (the P0-1 bug: 2016/2017/2021/2023/2024 unemployment
+    // rows inherited "2015-11-05").
+    const release = r.source_release_date ?? r.vintage_or_release_date;
+    const key = r.source_url + '|' + release + '|' + r.source_title;
     if (!seen.has(key)) {
       seen.set(key, list.length);
-      list.push({ title: r.source_title, url: r.source_url, release: r.vintage_or_release_date, status: r.status });
+      list.push({ title: r.source_title, url: r.source_url, release, status: r.status });
     }
     return seen.get(key);
   });
@@ -84,13 +90,32 @@ function emit(file, constName, value, comment) {
 }
 
 // ---- Open unemployment: August series ------------------------------------
+// Field layout per decision 09 §5.2: points are objects carrying their own
+// sourceReleaseDate (literal UNKNOWN where the BPS statistical table gives
+// no per-row date), the dataset carries retrievedAt, and the headline change
+// is the change AS PUBLISHED by BPS (publishedChange), never recomputed
+// from the rounded rates (4.85 - 4.75 = 0.10, but BPS states 0.09, computed
+// from unrounded figures).
 {
   const rows = read('tpt-august.csv');
   const { list, idx } = sourceIndex(rows);
+  const changed = rows.find(r => r.published_change_pp !== '' && r.published_change_pp != null);
+  const prevPeriod = changed ? rows[rows.indexOf(changed) - 1].observation_period : null;
   emit('unemployment.js', 'UNEMPLOYMENT', {
     unit: 'percent of the labour force',
+    retrievedAt: rows[0].retrieved_at,
+    publishedChange: changed ? {
+      against: prevPeriod,
+      pp: num(changed.published_change_pp),
+      asStatedIn: 'BRS No. 113/11/Th. XXIX, 5 November 2026',
+    } : null,
     sources: list,
-    points: rows.map((r, i) => [r.period.slice(0, 4), num(r.value), idx[i]]),
+    points: rows.map((r, i) => ({
+      period: r.observation_period,
+      value: num(r.value),
+      sourceIndex: idx[i],
+      sourceReleaseDate: r.source_release_date,
+    })),
   }, 'Open unemployment rate (TPT), August round of Sakernas, percent.');
 }
 
@@ -129,22 +154,63 @@ const NAME_EN = {
   'Papua Selatan': 'South Papua', 'Papua Tengah': 'Central Papua',
   'Papua Pegunungan': 'Papua Highlands', 'Papua Barat Daya': 'Southwest Papua',
 };
+// Province crosswalk (research 10, Jalur 1): the stable join key is the
+// province_id slug. bpsCode follows the BPS statistical working-area codes
+// (Keputusan Kepala BPS No. 750 Tahun 2025); kemendagriCode follows
+// Kepmendagri No. 300.2.2-2430 Tahun 2025. The two namespaces agree for the
+// 32 non-Papuan provinces and differ for all six Papuan ones. The harvest
+// CSVs' province_code_bps column actually holds the Kemendagri values for
+// Papua, so the join below is by province NAME and the codes come from
+// this table, never from that column.
+const CROSSWALK = {
+  'Aceh': ['aceh', '11', '11'], 'Sumatera Utara': ['sumatera-utara', '12', '12'],
+  'Sumatera Barat': ['sumatera-barat', '13', '13'], 'Riau': ['riau', '14', '14'],
+  'Jambi': ['jambi', '15', '15'], 'Sumatera Selatan': ['sumatera-selatan', '16', '16'],
+  'Bengkulu': ['bengkulu', '17', '17'], 'Lampung': ['lampung', '18', '18'],
+  'Kepulauan Bangka Belitung': ['kepulauan-bangka-belitung', '19', '19'],
+  'Kepulauan Riau': ['kepulauan-riau', '21', '21'], 'DKI Jakarta': ['dki-jakarta', '31', '31'],
+  'Jawa Barat': ['jawa-barat', '32', '32'], 'Jawa Tengah': ['jawa-tengah', '33', '33'],
+  'DI Yogyakarta': ['di-yogyakarta', '34', '34'], 'Jawa Timur': ['jawa-timur', '35', '35'],
+  'Banten': ['banten', '36', '36'], 'Bali': ['bali', '51', '51'],
+  'Nusa Tenggara Barat': ['nusa-tenggara-barat', '52', '52'],
+  'Nusa Tenggara Timur': ['nusa-tenggara-timur', '53', '53'],
+  'Kalimantan Barat': ['kalimantan-barat', '61', '61'],
+  'Kalimantan Tengah': ['kalimantan-tengah', '62', '62'],
+  'Kalimantan Selatan': ['kalimantan-selatan', '63', '63'],
+  'Kalimantan Timur': ['kalimantan-timur', '64', '64'],
+  'Kalimantan Utara': ['kalimantan-utara', '65', '65'],
+  'Sulawesi Utara': ['sulawesi-utara', '71', '71'],
+  'Sulawesi Tengah': ['sulawesi-tengah', '72', '72'],
+  'Sulawesi Selatan': ['sulawesi-selatan', '73', '73'],
+  'Sulawesi Tenggara': ['sulawesi-tenggara', '74', '74'],
+  'Gorontalo': ['gorontalo', '75', '75'], 'Sulawesi Barat': ['sulawesi-barat', '76', '76'],
+  'Maluku': ['maluku', '81', '81'], 'Maluku Utara': ['maluku-utara', '82', '82'],
+  'Papua': ['papua', '94', '91'], 'Papua Barat': ['papua-barat', '91', '92'],
+  'Papua Selatan': ['papua-selatan', '95', '93'], 'Papua Tengah': ['papua-tengah', '96', '94'],
+  'Papua Pegunungan': ['papua-pegunungan', '97', '95'],
+  'Papua Barat Daya': ['papua-barat-daya', '92', '96'],
+};
 {
   const pov = read('poverty-provinces-2026-03.csv');
   const grdp = read('grdp-percap-provinces-2025.csv');
   const povSrc = sourceIndex(pov).list;
   const grdpSrc = sourceIndex(grdp).list;
-  const byCode = new Map();
-  for (const r of pov) byCode.set(r.province_code_bps, {
-    code: r.province_code_bps, nameId: r.province, nameEn: NAME_EN[r.province] ?? r.province,
-    povertyPercent: num(r.percent),
-  });
+  const byName = new Map();
+  for (const r of pov) {
+    const cw = CROSSWALK[r.province];
+    if (!cw) throw new Error('no crosswalk entry for province: ' + r.province);
+    byName.set(r.province, {
+      id: cw[0], name: NAME_EN[r.province] ?? r.province, nameId: r.province,
+      bpsCode: cw[1], kemendagriCode: cw[2],
+      povertyPercent: num(r.percent),
+    });
+  }
   for (const r of grdp) {
-    const p = byCode.get(r.province_code_bps);
+    const p = byName.get(r.province);
     if (!p) throw new Error('GRDP province missing from poverty set: ' + r.province);
     p.grdpMillionIdr = num(r.value_million_idr);
   }
-  const provinces = [...byCode.values()].sort((a, b) => a.code.localeCompare(b.code));
+  const provinces = [...byName.values()].sort((a, b) => a.bpsCode.localeCompare(b.bpsCode));
   if (provinces.length !== 38) throw new Error('expected 38 provinces, got ' + provinces.length);
   emit('provinces.js', 'PROVINCES', {
     poverty: { unit: 'percent', period: 'March 2026', sources: povSrc },
