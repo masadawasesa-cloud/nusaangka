@@ -24,6 +24,33 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 export const narrowViewport = () =>
   typeof window !== 'undefined' && window.innerWidth <= 560;
 
+// Breakpoint-aware redraw (re-audit P1): charts are generated for the width
+// class in effect at render time, so rotating a phone or resizing a window
+// ACROSS the 560px class boundary must re-render them in the new class —
+// while resizes within a class must not redraw at all (no per-pixel work).
+// watchBreakpoint(anchor, redraw) registers redraw for class changes only;
+// the matchMedia query below is exactly the narrowViewport() class. The
+// watcher removes itself once its anchor element has left the document
+// (the router replaced the page), so stale pages never redraw. Redraws
+// only swap innerHTML — they never call .focus(), and the page's value
+// panel sits outside the chart holder, so the selected point's text stays.
+const NARROW_MQ = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  ? window.matchMedia('(max-width: 560px)') : null;
+const breakpointWatchers = new Set();
+if (NARROW_MQ) {
+  const fire = () => { for (const w of [...breakpointWatchers]) w(); };
+  if (NARROW_MQ.addEventListener) NARROW_MQ.addEventListener('change', fire);
+  else if (NARROW_MQ.addListener) NARROW_MQ.addListener(fire);
+}
+export function watchBreakpoint(anchor, redraw) {
+  const wrapped = () => {
+    if (anchor && !document.contains(anchor)) { breakpointWatchers.delete(wrapped); return; }
+    redraw();
+  };
+  breakpointWatchers.add(wrapped);
+  return () => breakpointWatchers.delete(wrapped);
+}
+
 // Line chart over a numeric x axis (real time spacing).
 // opts: { points: [{x, y, title}], w, h, yMin, yMax, yTicks, yFormat,
 //         xTicks: [{x, label}], breakX, breakLabel, label,
@@ -81,9 +108,15 @@ export function lineChart(opts) {
 }
 
 // Vertical bar chart for a handful of categories (quarters, years).
-// opts: { bars: [{label, value, title}], yMin, yMax, yTicks, yFormat, label }
+// opts: { bars: [{label, value, title}], yMin, yMax, yTicks, yFormat, label,
+//         valueFormat }
+// yFormat formats the AXIS ticks; valueFormat formats the value printed
+// above each bar and defaults to yFormat. They are separate (re-audit P2)
+// because an axis may round (whole percents) while the bar labels must
+// stay precise (5.47%, not 5%).
 export function barChart(opts) {
   const { bars, yTicks, yFormat } = opts;
+  const valueFormat = opts.valueFormat ?? yFormat;
   const narrow = narrowViewport();
   const w = opts.w ?? (narrow ? 400 : 760), h = opts.h ?? (narrow ? 300 : 320);
   const fs = narrow ? 15 : 12, fsVal = narrow ? 15 : 13.5;
@@ -103,7 +136,7 @@ export function barChart(opts) {
     const y = Y(Math.max(b.value, yMin));
     const yBase = Y(Math.max(0, yMin));
     s += `<rect class="chart-pt" tabindex="0" role="button" aria-label="${esc(b.title)}" data-point="${esc(b.title)}" x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${(yBase - y).toFixed(1)}" fill="${b.color ?? '#14406b'}" rx="3"><title>${esc(b.title)}</title></rect>`;
-    s += `<text x="${cx}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="${fsVal}" font-weight="700" fill="#0e2f50">${yFormat(b.value)}</text>`;
+    s += `<text x="${cx}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="${fsVal}" font-weight="700" fill="#0e2f50">${valueFormat(b.value)}</text>`;
     s += `<text x="${cx}" y="${h - 12}" text-anchor="middle" font-size="${fs}" fill="#44536a">${esc(b.label)}</text>`;
   });
   return s + '</svg>';
