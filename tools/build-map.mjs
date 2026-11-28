@@ -1,9 +1,14 @@
 // Build-time map builder: decodes the denyherianto 38-province TopoJSON
 // (data (c) contributors, CC BY 4.0) into ready-to-draw SVG path strings.
 // Two documented changes are applied, as the CC BY terms require us to state:
-//   1. Province codes are replaced with the official BPS codes, joined by
-//      province NAME from the BPS poverty table (the file's own KODE_PROV
-//      values collide for the four new Papuan provinces: 91/91/91/92).
+//   1. Each geometry is keyed by the site's stable internal province_id
+//      (a slug), joined by province NAME from the TopoJSON properties
+//      (the file's own KODE_PROV values collide for the new Papuan
+//      provinces: 91/91/91/92, so they cannot be used as keys). The
+//      official BPS codes are a separate crosswalk column in the data
+//      (bpsCode, from Keputusan Kepala BPS No. 750 Tahun 2025) — they are
+//      NOT the map keys, so a future code-namespace change never touches
+//      the geometry.
 //   2. Coordinates are projected (equirectangular) and rounded to 0.1 px.
 // Run with: node tools/build-map.mjs /path/to/indonesia-38-provinces.topo.json
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -42,22 +47,29 @@ function geometryPolygons(g) {
   return [];
 }
 
-// Name (as spelled in the TopoJSON) -> BPS province code. The four Papuan
-// provinces created in 2022 get their official BPS codes here (93/94/95/96);
-// every other name keeps the code the BPS table itself uses.
+// Name (as spelled in the TopoJSON) -> province_id, the site's stable
+// internal join key (slug). This is deliberately NOT a BPS or Kemendagri
+// code: those namespaces live in the data crosswalk (tools/convert-data.mjs)
+// and can change without touching the map.
 const CODE_BY_NAME = {
-  'Aceh': '11', 'Sumatera Utara': '12', 'Sumatera Barat': '13', 'Riau': '14',
-  'Jambi': '15', 'Sumatera Selatan': '16', 'Bengkulu': '17', 'Lampung': '18',
-  'Kepulauan Bangka Belitung': '19', 'Kepulauan Riau': '21', 'DKI Jakarta': '31',
-  'Jawa Barat': '32', 'Jawa Tengah': '33', 'Daerah Istimewa Yogyakarta': '34',
-  'Jawa Timur': '35', 'Banten': '36', 'Bali': '51', 'Nusa Tenggara Barat': '52',
-  'Nusa Tenggara Timur': '53', 'Kalimantan Barat': '61', 'Kalimantan Tengah': '62',
-  'Kalimantan Selatan': '63', 'Kalimantan Timur': '64', 'Kalimantan Utara': '65',
-  'Sulawesi Utara': '71', 'Sulawesi Tengah': '72', 'Sulawesi Selatan': '73',
-  'Sulawesi Tenggara': '74', 'Gorontalo': '75', 'Sulawesi Barat': '76',
-  'Maluku': '81', 'Maluku Utara': '82', 'Papua': '91', 'Papua Barat': '92',
-  'Papua Selatan': '93', 'Papua Tengah': '94', 'Papua Pegunungan': '95',
-  'Papua Barat Daya': '96',
+  'Aceh': 'aceh', 'Sumatera Utara': 'sumatera-utara', 'Sumatera Barat': 'sumatera-barat',
+  'Riau': 'riau', 'Jambi': 'jambi', 'Sumatera Selatan': 'sumatera-selatan',
+  'Bengkulu': 'bengkulu', 'Lampung': 'lampung',
+  'Kepulauan Bangka Belitung': 'kepulauan-bangka-belitung',
+  'Kepulauan Riau': 'kepulauan-riau', 'DKI Jakarta': 'dki-jakarta',
+  'Jawa Barat': 'jawa-barat', 'Jawa Tengah': 'jawa-tengah',
+  'Daerah Istimewa Yogyakarta': 'di-yogyakarta', 'Jawa Timur': 'jawa-timur',
+  'Banten': 'banten', 'Bali': 'bali', 'Nusa Tenggara Barat': 'nusa-tenggara-barat',
+  'Nusa Tenggara Timur': 'nusa-tenggara-timur', 'Kalimantan Barat': 'kalimantan-barat',
+  'Kalimantan Tengah': 'kalimantan-tengah', 'Kalimantan Selatan': 'kalimantan-selatan',
+  'Kalimantan Timur': 'kalimantan-timur', 'Kalimantan Utara': 'kalimantan-utara',
+  'Sulawesi Utara': 'sulawesi-utara', 'Sulawesi Tengah': 'sulawesi-tengah',
+  'Sulawesi Selatan': 'sulawesi-selatan', 'Sulawesi Tenggara': 'sulawesi-tenggara',
+  'Gorontalo': 'gorontalo', 'Sulawesi Barat': 'sulawesi-barat',
+  'Maluku': 'maluku', 'Maluku Utara': 'maluku-utara', 'Papua': 'papua',
+  'Papua Barat': 'papua-barat', 'Papua Selatan': 'papua-selatan',
+  'Papua Tengah': 'papua-tengah', 'Papua Pegunungan': 'papua-pegunungan',
+  'Papua Barat Daya': 'papua-barat-daya',
 };
 
 // Project into a 1000 x 380 viewBox, fitting the archipelago's bounds.
@@ -73,7 +85,7 @@ const out = {};
 for (const g of obj.geometries) {
   const name = g.properties.PROVINSI;
   const code = CODE_BY_NAME[name];
-  if (!code) throw new Error('no BPS code mapped for ' + name);
+  if (!code) throw new Error('no province_id mapped for ' + name);
   const d = geometryPolygons(g).map(poly =>
     poly.map(ring => {
       const pts = ringPath(ring).map(px);
@@ -84,11 +96,13 @@ for (const g of obj.geometries) {
 }
 if (Object.keys(out).length !== 38) throw new Error('expected 38 province paths');
 
-const body = `// Province boundaries as SVG paths (viewBox 0 0 ${W} ${H}), keyed by BPS code.
+const body = `// Province boundaries as SVG paths (viewBox 0 0 ${W} ${H}), keyed by province_id
+// (the site's stable internal slug, joined by province name). BPS codes are a
+// separate data crosswalk (Keputusan Kepala BPS No. 750 Tahun 2025), not map keys.
 // Geometry: "Indonesia GeoJSON & TopoJSON Maps (38 Provinces)" by Deny Herianto
 // and contributors, data licensed CC BY 4.0 (see Sources page). Changes made:
-// BPS province codes assigned by name (the source file's codes collide for the
-// new Papuan provinces) and coordinates projected and rounded for the web.
+// geometries keyed by province_id by name (the source file's own codes collide
+// for the new Papuan provinces) and coordinates projected and rounded for the web.
 // Generated by tools/build-map.mjs — do not edit by hand.
 export const MAP_VIEWBOX = '0 0 ${W} ${H}';
 export const PROVINCE_PATHS = ${JSON.stringify(out, null, 1)};
