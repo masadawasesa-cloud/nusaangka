@@ -5,7 +5,7 @@
 // any breakdown, and only then the definitions and sources — kept on the
 // page, next to the figures.
 import { downloadCsv } from './csv.js';
-import { wireValuePanel } from './charts.js';
+import { wireValuePanel, watchBreakpoint } from './charts.js';
 
 // cfg: {
 //   topicLabel, topicRoute, title, finding,
@@ -33,6 +33,7 @@ export function indicatorPage(cfg) {
 
     <section class="card chart-box">
       <h2>${cfg.chartTitle}</h2>
+      ${cfg.chartSub ? `<p class="chart-sub">${cfg.chartSub}</p>` : ''}
       <p class="chart-value" id="chart-value" aria-live="polite">${cfg.chartValue ?? ''}</p>
       <div id="chart-holder">${cfg.chartSvg}</div>
       <p class="chart-note">${cfg.chartNote}</p>
@@ -64,8 +65,17 @@ export function indicatorPage(cfg) {
   </article>`;
 }
 
-export function mountIndicator(cfg) {
+// mount receives the page's build() function (not a pre-built cfg) so the
+// chart can be rebuilt in the other width class when the viewport crosses
+// the breakpoint (re-audit P1). The value panel is outside the chart
+// holder, so its selected-point text survives the redraw untouched.
+export function mountIndicator(build) {
+  const cfg = typeof build === 'function' ? build() : build;
   document.getElementById('csv-btn')?.addEventListener('click', () =>
     downloadCsv(cfg.csvName, cfg.csvHead, cfg.csvRows));
-  wireValuePanel(document.getElementById('chart-value'), document.getElementById('chart-holder'));
+  const holder = document.getElementById('chart-holder');
+  wireValuePanel(document.getElementById('chart-value'), holder);
+  if (typeof build === 'function' && holder) {
+    watchBreakpoint(holder, () => { holder.innerHTML = build().chartSvg; });
+  }
 }
