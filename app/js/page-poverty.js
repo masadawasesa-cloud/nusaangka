@@ -61,4 +61,4 @@ function build() {
 }
 
 export function render() { return indicatorPage(build()); }
-export function mount() { mountIndicator(build()); }
+export function mount() { mountIndicator(build); }
