@@ -17,7 +17,7 @@ const pov = POVERTY.points, povLast = pov[pov.length - 1], povPrev = pov[pov.len
 const popYears = Object.keys(POPULATION.years).map(Number);
 const popMid = POPULATION.years[2025].totalThousand, popBase = POPULATION.years[2020].totalThousand;
 
-function kpi({ name, value, period, change, chart, chartNote = '', route, badge = '', source }) {
+function kpi({ name, value, period, change, chart, chartNote = '', route, badge = '', source, sourceId }) {
   return `<div class="kpi">
     <p class="kpi-name"><a href="#/${route}">${name}</a>${badge}</p>
     <p class="kpi-value num">${value}</p>
@@ -25,7 +25,7 @@ function kpi({ name, value, period, change, chart, chartNote = '', route, badge 
     <p class="kpi-change">${change}</p>
     ${chart}
     ${chartNote ? `<p class="kpi-chart-note">${chartNote}</p>` : ''}
-    <p class="kpi-source">Source: <a href="#/sources">${source}</a></p>
+    <p class="kpi-source">Source: <a href="#/sources?focus=${sourceId}">${source}</a></p>
   </div>`;
 }
 
@@ -38,6 +38,7 @@ export function render() {
       change: `<span class="arrow">${infLast[1] < infPrev[1] ? '▼' : '▲'}</span> ${(infPrev[1] - infLast[1]).toFixed(2)} pts vs the ${monthLabel(infPrev[0])} rate (${fmtPct(infPrev[1])})`,
       chart: sparkline(inf.filter(p => p[0] >= '2023-01').map(p => p[1])),
       route: 'inflation',
+      sourceId: 'src-inflation',
       source: 'BPS release, 2 Nov 2026',
     }),
     kpi({
@@ -46,16 +47,18 @@ export function render() {
       change: `<span class="arrow">${gdpLast[1] > gdpPrev[1] ? '▲' : '▼'}</span> ${Math.abs(gdpLast[1] - gdpPrev[1]).toFixed(2)} pts vs ${quarterLabel(gdpPrev[0])} (${fmtPct(gdpPrev[1])})`,
       chart: sparkbars(gdp.map(p => p[1])),
       route: 'growth',
+      sourceId: 'src-gdp',
       source: 'BPS release, 5 Nov 2026',
     }),
     kpi({
       name: 'Unemployment (TPT)', value: fmtPct(tptLast.value),
       period: `August ${tptLast.period.slice(0, 4)} · % of labour force`,
-      // The change is the one BPS published (from unrounded figures), not a
-      // subtraction of the rounded rates — see decision 09 §5.5.
+      // The change is the one BPS published, not a subtraction of the
+      // rounded rates — see decision 09 §5.5.
       change: `<span class="arrow">${pc.pp < 0 ? '▼' : '▲'}</span> ${Math.abs(pc.pp).toFixed(2)} pts vs August ${tptPrev.period.slice(0, 4)} (${fmtPct(tptPrev.value)}) — as stated in the August 2026 release`,
       chart: sparkline(tpt.map(p => p.value)),
       route: 'employment',
+      sourceId: 'src-unemployment',
       source: 'BPS release, 5 Nov 2026',
     }),
     kpi({
@@ -64,6 +67,7 @@ export function render() {
       change: `<span class="arrow">${povLast[1] < povPrev[1] ? '▼' : '▲'}</span> ${(povPrev[1] - povLast[1]).toFixed(2)} pts vs March ${povPrev[0]} (${fmtPct(povPrev[1])})`,
       chart: sparkline(pov.map(p => p[1])),
       route: 'poverty',
+      sourceId: 'src-poverty',
       source: 'BPS release, 5 Aug 2026',
     }),
     kpi({
@@ -72,22 +76,21 @@ export function render() {
       change: `<span class="arrow">▲</span> ${(((popMid / popBase) - 1) * 100).toFixed(1)}% vs 2020, same projection`,
       chart: sparkbars(popYears.map(y => POPULATION.years[y].totalThousand / 1000), { highlight: popYears.indexOf(2025) }),
       chartNote: 'Bars: 2020–2050 projection, five-year steps. Orange bar: 2025, this card\'s year.',
-      route: 'population', badge: '<span class="badge">Projection</span>',
+      route: 'population', sourceId: 'src-population', badge: '<span class="badge">Projection</span>',
       source: 'BPS–Bappenas projection, 16 May 2023',
     }),
   ].join('');
 
   return `
   <section>
-    <p class="kicker">Official statistics, checked and sourced</p>
+    <p class="kicker">Official statistics, sourced</p>
     <h1 class="home-title">Indonesia, in figures you can verify</h1>
-    <p class="finding">NusaAngka is an independent portal of Indonesia's official BPS statistics — every figure sourced, none invented.</p>
-    <p class="section-sub">Latest periods: inflation ${monthLabel(infLast[0])} · growth ${quarterLabel(gdpLast[0])} · unemployment August ${tptLast.period.slice(0, 4)} · poverty March ${povLast[0]} · population mid-2025 (projection).</p>
+    <p class="finding" style="margin-bottom:8px">Indonesia's official BPS statistics — every figure with its source, ready to check.</p>
   </section>
 
   <section>
     <h2 class="section-title">Latest available indicators</h2>
-    <p class="section-sub">Each indicator uses its latest included reference period — the five do not share one date, and none is labelled with a month it does not belong to.</p>
+    <p class="section-sub">Latest period per indicator — the five differ.</p>
     <div class="kpi-grid">${cards}</div>
   </section>
 
