@@ -4,7 +4,7 @@
 // 13 million for every year, so shapes can be compared across years
 // without the scale quietly moving.
 import { POPULATION } from '../data/population.js';
-import { barChart, scaleLinear } from './charts.js';
+import { barChart, scaleLinear, narrowViewport, wireValuePanel } from './charts.js';
 import { fmtNum } from './format.js';
 import { downloadCsv } from './csv.js';
 
@@ -17,29 +17,37 @@ const groupOf = (y, age) => POPULATION.years[y].groups.find(g => g[0] === age);
 
 function pyramidSvg(year) {
   const groups = POPULATION.years[year].groups;
-  const W = 760, rowH = 21, gap = 3, top = 8, axisH = 24;
+  const narrow = narrowViewport();
+  const W = narrow ? 420 : 760, rowH = 21, gap = 3, top = 8, axisH = 24;
   const H = top + groups.length * (rowH + gap) + axisH;
-  const cx = W / 2, half = 318;
+  const fs = narrow ? 13 : 11.5;
+  // Age labels live in an empty centre gutter (audit P1-10): men's bars end
+  // at the gutter's left edge, women's bars start at its right edge, and no
+  // bar ever sits behind a label.
+  const cx = W / 2, gutter = narrow ? 34 : 40; // half-width of the label gutter
+  const half = cx - gutter - 6;
   const X = scaleLinear([0, AXIS_MAX], [0, half]);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Population pyramid for ${year}, projected">`;
+  s += `<rect x="${cx - gutter}" y="${top}" width="${gutter * 2}" height="${H - axisH - top}" fill="#f3ecd9"/>`;
   for (const t of [0, 4000, 8000, 12000]) {
     for (const side of [-1, 1]) {
-      const x = cx + side * X(t);
+      const x = cx + side * (gutter + X(t));
       s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${H - axisH}" stroke="#e2dac4"/>`;
-      s += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="11.5" fill="#5d6b7a">${t / 1000}m</text>`;
+      s += `<text x="${x}" y="${H - 6}" text-anchor="middle" font-size="${fs}" fill="#44536a">${t / 1000}m</text>`;
     }
   }
-  s += `<line x1="${cx}" y1="${top}" x2="${cx}" y2="${H - axisH}" stroke="#c9bd9c" stroke-width="1.4"/>`;
   // Youngest at the bottom: draw the oldest group (75+) first, at the top.
   [...groups].reverse().forEach((g, i) => {
     const [age, male, female] = g;
     const y = top + i * (rowH + gap);
     const mw = X(male), fw = X(female);
-    s += `<rect x="${(cx - mw).toFixed(1)}" y="${y}" width="${mw.toFixed(1)}" height="${rowH}" fill="#14406b" rx="2"><title>Men, ${age}, ${year}: ${fmtNum(male)} thousand</title></rect>`;
-    s += `<rect x="${cx}" y="${y}" width="${fw.toFixed(1)}" height="${rowH}" fill="#bc4b26" rx="2"><title>Women, ${age}, ${year}: ${fmtNum(female)} thousand</title></rect>`;
-    s += `<text x="${cx - mw - 6}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="11" fill="#0e2f50">${fmtNum(male / 1000, 1)}m</text>`;
-    s += `<text x="${cx + fw + 6}" y="${y + rowH / 2 + 4}" font-size="11" fill="#0e2f50">${fmtNum(female / 1000, 1)}m</text>`;
-    s += `<text x="${cx}" y="${y + rowH / 2 + 4}" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1b2735">${age}</text>`;
+    s += `<rect x="${(cx - gutter - mw).toFixed(1)}" y="${y}" width="${mw.toFixed(1)}" height="${rowH}" fill="#14406b" rx="2"><title>Men, ${age}, ${year}: ${fmtNum(male)} thousand</title></rect>`;
+    s += `<rect x="${cx + gutter}" y="${y}" width="${fw.toFixed(1)}" height="${rowH}" fill="#bc4b26" rx="2"><title>Women, ${age}, ${year}: ${fmtNum(female)} thousand</title></rect>`;
+    if (!narrow) {
+      s += `<text x="${cx - gutter - mw - 6}" y="${y + rowH / 2 + 4}" text-anchor="end" font-size="11" fill="#0e2f50">${fmtNum(male / 1000, 1)}m</text>`;
+      s += `<text x="${cx + gutter + fw + 6}" y="${y + rowH / 2 + 4}" font-size="11" fill="#0e2f50">${fmtNum(female / 1000, 1)}m</text>`;
+    }
+    s += `<text x="${cx}" y="${y + rowH / 2 + 4}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="#1b2735">${age}</text>`;
   });
   return s + '</svg>';
 }
@@ -76,13 +84,15 @@ export function render() {
       </div>
       <ul class="points">
         <li>Every figure on this page — including the 2020 column, the projection's smoothed base year — comes from one edition and one scenario of the BPS–Bappenas projection. Census counts are never mixed into it.</li>
-        <li>The 75+ group combines BPS's printed 75–79 and 80+ cells, the grouping BPS itself uses for this data in its statistical tables. The group sums reproduce the published totals to within 0.00001%.</li>
+        <li>The 75+ group combines BPS's printed 75–79 and 80+ cells, the grouping BPS itself uses for this data in its statistical tables.</li>
+        <li>Rounding tolerance: BPS rounds each published cell, so adding a group's rounded men and women can differ from that group's published total by up to about 0.04 thousand (40 people). The headline year totals on this page are the published totals — they are not claimed to be the exact sum of the rounded group cells.</li>
       </ul>
     </div>
 
     <section class="card chart-box">
       <h2>Total population, Indonesia, 2020 – 2050 (projection, million people)</h2>
-      ${totalsChart}
+      <p class="chart-value" id="chart-value" aria-live="polite">Selected: 2025: ${fmtNum(totalOf(2025))} thousand (projection). Tap, click or focus any bar for its value.</p>
+      <div id="chart-holder">${totalsChart}</div>
       <p class="chart-note">Five-year steps of the projection. The orange bar is mid-2025, the latest figure this portal headlines.</p>
     </section>
 
@@ -98,10 +108,12 @@ export function render() {
       <p><button class="btn secondary" id="pyr-csv" type="button">Download this year's pyramid as CSV</button></p>
       <div class="table-scroll" style="max-height:340px">
         <table class="data">
-          <thead><tr><th>Age group</th><th>Men (thousand)</th><th>Women (thousand)</th><th>Total (thousand)</th></tr></thead>
+          <caption>Population by age group and sex for the selected year (thousand people, projection)</caption>
+          <thead><tr><th scope="col">Age group</th><th scope="col">Men (thousand)</th><th scope="col">Women (thousand)</th><th scope="col">Total (thousand)</th></tr></thead>
           <tbody id="pyr-table">${pyramidTable(currentYear)}</tbody>
         </table>
       </div>
+      <p class="chart-note">Group totals are the published figures; because each cell is rounded, a group's men plus women can differ from its published total by up to about 0.04 thousand.</p>
     </section>
 
     <section class="card">
@@ -109,7 +121,8 @@ export function render() {
       <p><button class="btn" id="csv-btn" type="button">Download this table as CSV</button></p>
       <div class="table-scroll">
         <table class="data">
-          <thead><tr><th>Year (mid-year)</th><th>Population (thousand)</th><th>Population (million)</th></tr></thead>
+          <caption>Total population by projection year (published totals)</caption>
+          <thead><tr><th scope="col">Year (mid-year)</th><th scope="col">Population (thousand)</th><th scope="col">Population (million)</th></tr></thead>
           <tbody>${YEARS.map(y => `<tr><td>${y}</td><td>${fmtNum(totalOf(y))}</td><td>${fmtNum(totalOf(y) / 1000, 1)}</td></tr>`).join('')}</tbody>
         </table>
       </div>
@@ -131,6 +144,7 @@ export function render() {
 }
 
 export function mount() {
+  wireValuePanel(document.getElementById('chart-value'), document.getElementById('chart-holder'));
   const buttons = [...document.querySelectorAll('.year-picker button')];
   const apply = y => {
     currentYear = y;
