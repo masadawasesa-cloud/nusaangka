@@ -1,6 +1,7 @@
 // Home — one identity sentence, the five headline indicators (each with
 // its own latest period; the section heading says so, because the five do
 // not share one date), the latest BPS releases, and the topic index.
+// Every card carries a short source line next to its value (audit P1-13).
 import { INFLATION } from '../data/inflation.js';
 import { GDP } from '../data/gdp.js';
 import { UNEMPLOYMENT } from '../data/unemployment.js';
@@ -16,17 +17,20 @@ const pov = POVERTY.points, povLast = pov[pov.length - 1], povPrev = pov[pov.len
 const popYears = Object.keys(POPULATION.years).map(Number);
 const popMid = POPULATION.years[2025].totalThousand, popBase = POPULATION.years[2020].totalThousand;
 
-function kpi({ name, value, period, change, chart, route, badge = '' }) {
-  return `<a class="kpi" href="#/${route}">
-    <p class="kpi-name">${name}${badge}</p>
+function kpi({ name, value, period, change, chart, chartNote = '', route, badge = '', source }) {
+  return `<div class="kpi">
+    <p class="kpi-name"><a href="#/${route}">${name}</a>${badge}</p>
     <p class="kpi-value num">${value}</p>
     <p class="kpi-period">${period}</p>
     <p class="kpi-change">${change}</p>
     ${chart}
-  </a>`;
+    ${chartNote ? `<p class="kpi-chart-note">${chartNote}</p>` : ''}
+    <p class="kpi-source">Source: <a href="#/sources">${source}</a></p>
+  </div>`;
 }
 
 export function render() {
+  const pc = UNEMPLOYMENT.publishedChange;
   const cards = [
     kpi({
       name: 'Inflation (CPI)', value: fmtPct(infLast[1]),
@@ -34,6 +38,7 @@ export function render() {
       change: `<span class="arrow">${infLast[1] < infPrev[1] ? '▼' : '▲'}</span> ${(infPrev[1] - infLast[1]).toFixed(2)} pts vs the ${monthLabel(infPrev[0])} rate (${fmtPct(infPrev[1])})`,
       chart: sparkline(inf.filter(p => p[0] >= '2023-01').map(p => p[1])),
       route: 'inflation',
+      source: 'BPS release, 2 Nov 2026',
     }),
     kpi({
       name: 'Economic growth (GDP)', value: fmtPct(gdpLast[1]),
@@ -41,13 +46,17 @@ export function render() {
       change: `<span class="arrow">${gdpLast[1] > gdpPrev[1] ? '▲' : '▼'}</span> ${Math.abs(gdpLast[1] - gdpPrev[1]).toFixed(2)} pts vs ${quarterLabel(gdpPrev[0])} (${fmtPct(gdpPrev[1])})`,
       chart: sparkbars(gdp.map(p => p[1])),
       route: 'growth',
+      source: 'BPS release, 5 Nov 2026',
     }),
     kpi({
-      name: 'Unemployment (TPT)', value: fmtPct(tptLast[1]),
-      period: `August ${tptLast[0]} · % of labour force`,
-      change: `<span class="arrow">${tptLast[1] < tptPrev[1] ? '▼' : '▲'}</span> ${(tptPrev[1] - tptLast[1]).toFixed(2)} pts vs August ${tptPrev[0]} (${fmtPct(tptPrev[1])})`,
-      chart: sparkline(tpt.map(p => p[1])),
+      name: 'Unemployment (TPT)', value: fmtPct(tptLast.value),
+      period: `August ${tptLast.period.slice(0, 4)} · % of labour force`,
+      // The change is the one BPS published (from unrounded figures), not a
+      // subtraction of the rounded rates — see decision 09 §5.5.
+      change: `<span class="arrow">${pc.pp < 0 ? '▼' : '▲'}</span> ${Math.abs(pc.pp).toFixed(2)} pts vs August ${tptPrev.period.slice(0, 4)} (${fmtPct(tptPrev.value)}) — as stated in the August 2026 release`,
+      chart: sparkline(tpt.map(p => p.value)),
       route: 'employment',
+      source: 'BPS release, 5 Nov 2026',
     }),
     kpi({
       name: 'Poverty rate', value: fmtPct(povLast[1]),
@@ -55,13 +64,16 @@ export function render() {
       change: `<span class="arrow">${povLast[1] < povPrev[1] ? '▼' : '▲'}</span> ${(povPrev[1] - povLast[1]).toFixed(2)} pts vs March ${povPrev[0]} (${fmtPct(povPrev[1])})`,
       chart: sparkline(pov.map(p => p[1])),
       route: 'poverty',
+      source: 'BPS release, 5 Aug 2026',
     }),
     kpi({
       name: 'Population', value: fmtNum(popMid / 1000, 1) + 'm',
-      period: `Mid-2025 · ${fmtNum(popMid)} thousand`,
+      period: 'Mid-2025 · projection',
       change: `<span class="arrow">▲</span> ${(((popMid / popBase) - 1) * 100).toFixed(1)}% vs 2020, same projection`,
-      chart: sparkbars(popYears.map(y => POPULATION.years[y].totalThousand / 1000)),
+      chart: sparkbars(popYears.map(y => POPULATION.years[y].totalThousand / 1000), { highlight: popYears.indexOf(2025) }),
+      chartNote: 'Bars: 2020–2050 projection, five-year steps. Orange bar: 2025, this card\'s year.',
       route: 'population', badge: '<span class="badge">Projection</span>',
+      source: 'BPS–Bappenas projection, 16 May 2023',
     }),
   ].join('');
 
@@ -69,7 +81,8 @@ export function render() {
   <section>
     <p class="kicker">Official statistics, checked and sourced</p>
     <h1 class="home-title">Indonesia, in figures you can verify</h1>
-    <p class="finding">NusaAngka is an independent portal of Indonesia's official statistics: every figure shows its period, its comparison basis and its BPS source, so any number here can be traced to the release it came from.</p>
+    <p class="finding">NusaAngka is an independent portal of Indonesia's official BPS statistics — every figure sourced, none invented.</p>
+    <p class="section-sub">Latest periods: inflation ${monthLabel(infLast[0])} · growth ${quarterLabel(gdpLast[0])} · unemployment August ${tptLast.period.slice(0, 4)} · poverty March ${povLast[0]} · population mid-2025 (projection).</p>
   </section>
 
   <section>
@@ -87,7 +100,7 @@ export function render() {
           <a href="#/growth">Economy grows ${fmtPct(gdpLast[1])} year-on-year in ${quarterLabel(gdpLast[0])}</a>
           <p>GDP release No. 111/11/Th. XXIX — the single vintage behind this site's whole growth series.</p></li>
         <li><span class="release-date">5 November 2026</span><br>
-          <a href="#/employment">Open unemployment at ${fmtPct(tptLast[1])} in August ${tptLast[0]}</a>
+          <a href="#/employment">Open unemployment at ${fmtPct(tptLast.value)} in August ${tptLast.period.slice(0, 4)}</a>
           <p>Labour force release No. 113/11/Th. XXIX — August round of Sakernas.</p></li>
         <li><span class="release-date">2 November 2026</span><br>
           <a href="#/inflation">Inflation at ${fmtPct(infLast[1])} year-on-year in ${monthLabel(infLast[0], true)}</a>
