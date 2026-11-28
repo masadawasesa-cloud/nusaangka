@@ -3,11 +3,17 @@
 // nusaangka-data/ — do not edit values by hand; fix the CSV and re-run.
 export const UNEMPLOYMENT = {
  "unit": "percent of the labour force",
+ "retrievedAt": "2026-11-28",
+ "publishedChange": {
+  "against": "2025-08",
+  "pp": -0.09,
+  "asStatedIn": "BRS No. 113/11/Th. XXIX, 5 November 2026"
+ },
  "sources": [
   {
    "title": "Tingkat Pengangguran Terbuka Menurut Provinsi (Persen) - Tabel Statistik BPS",
    "url": "https://www.bps.go.id/id/statistics-table/2/NTQzIzI%3D/unemploymentrate-by-province.html",
-   "release": "2015-11-05",
+   "release": "UNKNOWN",
    "status": "final"
   },
   {
@@ -23,15 +29,15 @@ export const UNEMPLOYMENT = {
    "status": "final"
   },
   {
-   "title": "Agustus 2022: Tingkat Pengangguran Terbuka (TPT) sebesar 5,86 persen - BRS BPS",
-   "url": "https://www.bps.go.id/pressrelease/2022/11/07/1916/agustus-2022--tingkat-pengangguran-terbuka--tpt--sebesar-5-86-persen-dan-rata-rata-upah-buruh-sebesar-3-07-juta-rupiah-per-bulan.html",
-   "release": "2022-11-07",
+   "title": "Keadaan Ketenagakerjaan Indonesia Agustus 2020 - BRS BPS",
+   "url": "https://boyolalikab.bps.go.id/id/pressrelease/2020/11/05/727/keadaan-ketenagakerjaan-indonesia-agustus-2020.html",
+   "release": "2020-11-05",
    "status": "final"
   },
   {
-   "title": "Keadaan Ketenagakerjaan Indonesia Agustus 2025 - BRS BPS",
-   "url": "https://www.bps.go.id/id/pressrelease/2025/11/05/2479/keadaan-ketenagakerjaan-.html",
-   "release": "2025-11-05",
+   "title": "Agustus 2022: Tingkat Pengangguran Terbuka (TPT) sebesar 5,86 persen - BRS BPS",
+   "url": "https://www.bps.go.id/pressrelease/2022/11/07/1916/agustus-2022--tingkat-pengangguran-terbuka--tpt--sebesar-5-86-persen-dan-rata-rata-upah-buruh-sebesar-3-07-juta-rupiah-per-bulan.html",
+   "release": "2022-11-07",
    "status": "final"
   },
   {
@@ -42,65 +48,77 @@ export const UNEMPLOYMENT = {
   }
  ],
  "points": [
-  [
-   "2015",
-   6.18,
-   0
-  ],
-  [
-   "2016",
-   5.61,
-   0
-  ],
-  [
-   "2017",
-   5.5,
-   0
-  ],
-  [
-   "2018",
-   5.34,
-   1
-  ],
-  [
-   "2019",
-   5.23,
-   2
-  ],
-  [
-   "2020",
-   7.07,
-   2
-  ],
-  [
-   "2021",
-   6.49,
-   0
-  ],
-  [
-   "2022",
-   5.86,
-   3
-  ],
-  [
-   "2023",
-   5.32,
-   0
-  ],
-  [
-   "2024",
-   4.91,
-   0
-  ],
-  [
-   "2025",
-   4.85,
-   4
-  ],
-  [
-   "2026",
-   4.75,
-   5
-  ]
+  {
+   "period": "2015-08",
+   "value": 6.18,
+   "sourceIndex": 0,
+   "sourceReleaseDate": "UNKNOWN"
+  },
+  {
+   "period": "2016-08",
+   "value": 5.61,
+   "sourceIndex": 0,
+   "sourceReleaseDate": "UNKNOWN"
+  },
+  {
+   "period": "2017-08",
+   "value": 5.5,
+   "sourceIndex": 0,
+   "sourceReleaseDate": "UNKNOWN"
+  },
+  {
+   "period": "2018-08",
+   "value": 5.34,
+   "sourceIndex": 1,
+   "sourceReleaseDate": "2018-11-05"
+  },
+  {
+   "period": "2019-08",
+   "value": 5.23,
+   "sourceIndex": 2,
+   "sourceReleaseDate": "2020-11-05"
+  },
+  {
+   "period": "2020-08",
+   "value": 7.07,
+   "sourceIndex": 3,
+   "sourceReleaseDate": "2020-11-05"
+  },
+  {
+   "period": "2021-08",
+   "value": 6.49,
+   "sourceIndex": 0,
+   "sourceReleaseDate": "UNKNOWN"
+  },
+  {
+   "period": "2022-08",
+   "value": 5.86,
+   "sourceIndex": 4,
+   "sourceReleaseDate": "2022-11-07"
+  },
+  {
+   "period": "2023-08",
+   "value": 5.32,
+   "sourceIndex": 0,
+   "sourceReleaseDate": "UNKNOWN"
+  },
+  {
+   "period": "2024-08",
+   "value": 4.91,
+   "sourceIndex": 5,
+   "sourceReleaseDate": "2026-11-05"
+  },
+  {
+   "period": "2025-08",
+   "value": 4.85,
+   "sourceIndex": 5,
+   "sourceReleaseDate": "2026-11-05"
+  },
+  {
+   "period": "2026-08",
+   "value": 4.75,
+   "sourceIndex": 5,
+   "sourceReleaseDate": "2026-11-05"
+  }
  ]
 };
