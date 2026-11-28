@@ -1,14 +1,16 @@
 // The shared indicator-page template. Every indicator page follows the
 // order the editorial blueprint fixes: name and verified finding first, the
-// latest value with its period and comparison basis, the main chart, the
-// table (same data, with a CSV download), any breakdown, and only then the
-// definitions and sources — kept on the page, next to the figures.
+// latest value with its period and comparison basis, the main chart with
+// its selected-value panel, the table (same data, with a CSV download),
+// any breakdown, and only then the definitions and sources — kept on the
+// page, next to the figures.
 import { downloadCsv } from './csv.js';
+import { wireValuePanel } from './charts.js';
 
 // cfg: {
 //   topicLabel, topicRoute, title, finding,
 //   latest: { value, meta, basis },
-//   points: [html strings], chartTitle, chartSvg, chartNote,
+//   points: [html strings], chartTitle, chartSvg, chartNote, chartValue,
 //   tableTitle, tableHead: [..], tableRows: [[..]..],
 //   csvName, csvHead, csvRows,
 //   extraHtml, meta: [[term, html]..], sources: [{title, url, release}]
@@ -31,7 +33,8 @@ export function indicatorPage(cfg) {
 
     <section class="card chart-box">
       <h2>${cfg.chartTitle}</h2>
-      ${cfg.chartSvg}
+      <p class="chart-value" id="chart-value" aria-live="polite">${cfg.chartValue ?? ''}</p>
+      <div id="chart-holder">${cfg.chartSvg}</div>
       <p class="chart-note">${cfg.chartNote}</p>
     </section>
 
@@ -42,8 +45,9 @@ export function indicatorPage(cfg) {
       <p><button class="btn" id="csv-btn" type="button">Download this table as CSV</button></p>
       <div class="table-scroll">
         <table class="data">
-          <thead><tr>${cfg.tableHead.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-          <tbody>${cfg.tableRows.map(r => `<tr>${r.map((c, i) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+          <caption>${cfg.tableTitle}</caption>
+          <thead><tr>${cfg.tableHead.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+          <tbody>${cfg.tableRows.map(r => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
         </table>
       </div>
     </section>
@@ -63,4 +67,5 @@ export function indicatorPage(cfg) {
 export function mountIndicator(cfg) {
   document.getElementById('csv-btn')?.addEventListener('click', () =>
     downloadCsv(cfg.csvName, cfg.csvHead, cfg.csvRows));
+  wireValuePanel(document.getElementById('chart-value'), document.getElementById('chart-holder'));
 }
