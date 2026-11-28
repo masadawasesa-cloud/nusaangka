@@ -6,7 +6,7 @@
   --paper: #faf6ec;
   --card: #fffdf6;
   --ink: #1b2735;
-  --muted: #5d6b7a;
+  --muted: #46536a;
   --navy: #14406b;
   --navy-dark: #0e2f50;
   --accent: #bc4b26;
@@ -41,15 +41,34 @@ h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; color: var(--navy-d
 .brand-sub { font-size: 12px; text-transform: uppercase; letter-spacing: 2.2px; color: #c8d4e2; }
 .main-nav { display: flex; flex-wrap: wrap; gap: 2px; margin-left: auto; }
 .main-nav a {
-  color: #dbe5f0; text-decoration: none; font-size: 14.5px; padding: 7px 11px; border-radius: 6px;
+  color: #dbe5f0; text-decoration: none; font-size: 14.5px; padding: 11px 11px; border-radius: 6px;
+  display: inline-flex; align-items: center; min-height: 44px;
 }
 .main-nav a:hover { background: rgba(255,255,255,.12); color: #fff; }
 .main-nav a.active { background: #f0b35c; color: #22303f; font-weight: 600; }
 .independence { margin: 12px 0 2px; font-size: 13.5px; color: #c8d4e2; border-top: 1px solid rgba(255,255,255,.18); padding-top: 10px; }
 .independence strong { color: #fff; }
 
+/* ---- skip link + focus treatment ---- */
+.skip-link {
+  position: absolute; left: 12px; top: -60px; z-index: 50;
+  background: var(--navy-dark); color: #fff; padding: 12px 18px; border-radius: 0 0 8px 8px;
+  text-decoration: none; font-weight: 600; min-height: 44px;
+}
+.skip-link:focus { top: 0; color: #fff; }
+main:focus:not(:focus-visible) { outline: none; }
+a:focus-visible, button:focus-visible, select:focus-visible,
+.chart-pt:focus-visible, .rank-btn:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
+.chart-pt:focus { fill: var(--accent); }
+.chart-pt { cursor: pointer; }
+
 /* ---- generic layout ---- */
-main { padding: 26px 0 40px; min-height: 55vh; }
+/* main carries .wrap, whose horizontal-only padding used to win over the
+   `main` rule below; this more specific selector restores vertical padding. */
+main.wrap { padding: 26px 20px 40px; }
+main { min-height: 55vh; }
 .loading { color: var(--muted); }
 .crumb { font-size: 13px; color: var(--muted); margin: 0 0 6px; }
 .crumb a { color: var(--muted); }
@@ -84,8 +103,13 @@ table.data td:first-child, table.data th:first-child { text-align: left; }
 .table-scroll { overflow-x: auto; max-height: 430px; overflow-y: auto; }
 .btn {
   display: inline-block; background: var(--navy); color: #fff; border: 0; border-radius: 7px;
-  padding: 9px 16px; font-size: 14.5px; cursor: pointer; text-decoration: none;
+  padding: 9px 16px; font-size: 14.5px; cursor: pointer; text-decoration: none; min-height: 44px;
 }
+.chart-value {
+  font-size: 15px; font-weight: 600; color: var(--navy-dark);
+  background: #f3ecd9; border-radius: 6px; padding: 8px 12px; margin: 0 0 8px; min-height: 24px;
+}
+table.data caption { text-align: left; font-size: 13.5px; color: var(--muted); padding: 4px 0 8px; }
 .btn:hover { background: var(--navy-dark); }
 .btn.secondary { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
 .meta-grid { display: grid; grid-template-columns: 150px 1fr; gap: 4px 16px; font-size: 14.5px; }
@@ -111,6 +135,10 @@ table.data td:first-child, table.data th:first-child { text-align: left; }
 .kpi-change { font-size: 13.5px; margin: 6px 0 0; color: var(--ink); }
 .kpi-change .arrow { font-weight: 700; }
 .kpi svg { margin-top: 8px; }
+.kpi-name a { color: var(--muted); text-decoration: none; }
+.kpi-name a:hover { text-decoration: underline; }
+.kpi-chart-note { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+.kpi-source { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
 .badge {
   display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
   background: #f3e3c2; color: #6d4c00; border-radius: 4px; padding: 2px 7px; vertical-align: 3px; margin-left: 8px;
@@ -138,17 +166,24 @@ table.data td:first-child, table.data th:first-child { text-align: left; }
 .legend { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
 .legend .swatches { display: inline-flex; }
 .legend .swatches i { width: 26px; height: 12px; display: inline-block; }
+.legend-classes { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 13px; color: var(--ink); }
+.legend-class { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.legend-class i { width: 18px; height: 12px; display: inline-block; border: 1px solid var(--line-dark); }
 .rank-list { list-style: none; margin: 0; padding: 0; font-size: 14.5px; }
-.rank-list li {
-  display: flex; justify-content: space-between; gap: 10px; padding: 5px 8px;
-  border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 4px;
+.rank-list li { border-bottom: 1px solid var(--line); }
+.rank-btn {
+  display: flex; justify-content: space-between; gap: 10px; width: 100%;
+  padding: 5px 8px; min-height: 44px; align-items: center;
+  background: none; border: 0; border-radius: 4px; cursor: pointer;
+  font: inherit; color: var(--ink); text-align: left;
 }
-.rank-list li:hover, .rank-list li.hot { background: #f3ecd9; }
+.rank-btn:hover, .rank-btn.hot, .rank-btn[aria-pressed="true"] { background: #f3ecd9; }
+.rank-btn[aria-pressed="true"] { box-shadow: inset 3px 0 0 var(--accent); font-weight: 600; }
 .rank-list .rv { font-variant-numeric: tabular-nums; font-weight: 600; }
 .rank-scroll { max-height: 520px; overflow-y: auto; }
 select.control {
   font-size: 15px; padding: 8px 10px; border: 1px solid var(--line-dark); border-radius: 7px;
-  background: #fff; color: var(--ink); max-width: 100%;
+  background: #fff; color: var(--ink); max-width: 100%; min-height: 44px;
 }
 .province-detail { font-size: 15px; margin-top: 10px; min-height: 24px; }
 
@@ -156,7 +191,7 @@ select.control {
 .year-picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .year-picker button {
   border: 1px solid var(--navy); background: #fff; color: var(--navy); border-radius: 20px;
-  padding: 6px 15px; font-size: 14.5px; cursor: pointer;
+  padding: 6px 15px; font-size: 14.5px; cursor: pointer; min-height: 44px; min-width: 44px;
 }
 .year-picker button[aria-pressed="true"] { background: var(--navy); color: #fff; font-weight: 700; }
 .pyr-box svg { width: 100%; height: auto; display: block; }
