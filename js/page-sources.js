@@ -30,13 +30,13 @@ export function render() {
           <caption>Datasets used on this site, with data period, BPS release and publisher document</caption>
           <thead><tr><th scope="col">Dataset</th><th scope="col">Data period</th><th scope="col">BPS release</th><th scope="col">Publisher document</th></tr></thead>
           <tbody>
-            <tr><td>Consumer price inflation (yoy)</td><td>Dec 2020 – Oct 2026</td><td>Monthly; latest 2 Nov 2026</td><td>${docLink(infLatest, 'Monthly CPI press releases')} (latest); Dec 2022 release, Table 2; series charts of the Jan 2025 and Jan 2026 releases — full list on the Prices page</td></tr>
-            <tr><td>GDP growth (yoy)</td><td>Q3 2024 – Q3 2026</td><td>5 Nov 2026</td><td>${docLink(GDP.sources[0], 'Press release No. 111/11/Th. XXIX')} — Table 5 and Figure 8 (one vintage)</td></tr>
-            <tr><td>Open unemployment (TPT)</td><td>August 2015 – 2026</td><td>Yearly; latest 5 Nov 2026</td><td>${docLink(tptLatest, 'Press release No. 113/11/Th. XXIX (2026)')} and the ${docLink(UNEMPLOYMENT.sources[0], 'BPS provincial unemployment statistical table')} (series) — full list on the Employment page</td></tr>
-            <tr><td>Poverty, national</td><td>March 2015 – 2026</td><td>5 Aug 2026</td><td>${docLink(POVERTY.sources[0], 'Poverty profile release No. 80/08/Th. XXIX')}, Figure 1 and Table 1</td></tr>
-            <tr><td>Poverty by province</td><td>March 2026</td><td>5 Aug 2026</td><td>${docLink(PROVINCES.poverty.sources[0], 'Provincial poverty profile (Bengkulu release No. 51/08/17/Th. XXVIII)')}, Table 8 — the national table printed in each provincial release</td></tr>
-            <tr><td>GRDP per capita by province</td><td>2025 (series 2021–2025)</td><td>2026 (Vol. 19)</td><td>${docLink(PROVINCES.grdp.sources[0], '<em>GRDP of Provinces by Industry 2021–2025</em>')}, Table 3 — 2025 marked "very preliminary"</td></tr>
-            <tr><td>Population projection &amp; pyramid</td><td>2020 – 2050</td><td>16 May 2023</td><td>${docLink(POPULATION.source, '<em>Indonesia Population Projection 2020–2050</em>')}, BPS–Bappenas, No. 04100.2304, Appendix 1</td></tr>
+            <tr id="src-inflation"><td>Consumer price inflation (yoy)</td><td>Dec 2020 – Oct 2026</td><td>Monthly; latest 2 Nov 2026</td><td>${docLink(infLatest, 'Monthly CPI press releases')} (latest); Dec 2022 release, Table 2; series charts of the Jan 2025 and Jan 2026 releases — full list on the Prices page</td></tr>
+            <tr id="src-gdp"><td>GDP growth (yoy)</td><td>Q3 2024 – Q3 2026</td><td>5 Nov 2026</td><td>${docLink(GDP.sources[0], 'Press release No. 111/11/Th. XXIX')} — Table 5 and Figure 8 (one vintage)</td></tr>
+            <tr id="src-unemployment"><td>Open unemployment (TPT)</td><td>August 2015 – 2026</td><td>Yearly; latest 5 Nov 2026</td><td>${docLink(tptLatest, 'Press release No. 113/11/Th. XXIX (2026)')} and the ${docLink(UNEMPLOYMENT.sources[0], 'BPS provincial unemployment statistical table')} (series) — full list on the Employment page</td></tr>
+            <tr id="src-poverty"><td>Poverty, national</td><td>March 2015 – 2026</td><td>5 Aug 2026</td><td>${docLink(POVERTY.sources[0], 'Poverty profile release No. 80/08/Th. XXIX')}, Figure 1 and Table 1</td></tr>
+            <tr id="src-provinces"><td>Poverty by province</td><td>March 2026</td><td>5 Aug 2026</td><td>${docLink(PROVINCES.poverty.sources[0], 'Provincial poverty profile (Bengkulu release No. 51/08/17/Th. XXVIII)')}, Table 8 — the national table printed in each provincial release</td></tr>
+            <tr id="src-grdp"><td>GRDP per capita by province</td><td>2025 (series 2021–2025)</td><td>2026 (Vol. 19)</td><td>${docLink(PROVINCES.grdp.sources[0], '<em>GRDP of Provinces by Industry 2021–2025</em>')}, Table 3 — 2025 marked "very preliminary"</td></tr>
+            <tr id="src-population"><td>Population projection &amp; pyramid</td><td>2020 – 2050</td><td>16 May 2023</td><td>${docLink(POPULATION.source, '<em>Indonesia Population Projection 2020–2050</em>')}, BPS–Bappenas, No. 04100.2304, Appendix 1</td></tr>
             <tr><td>Province boundaries (map)</td><td>38 provinces, 2022 boundaries</td><td>2025 (repository)</td><td><a href="https://github.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces" rel="noopener">"Indonesia GeoJSON &amp; TopoJSON Maps (38 Provinces)"</a>, Deny Herianto and contributors, CC BY 4.0 — see below</td></tr>
           </tbody>
         </table>
@@ -47,7 +47,7 @@ export function render() {
       <h2>Rules this site holds itself to</h2>
       <ul class="points">
         <li><strong>Every series documents itself.</strong> Each series records the documents it came from, any method change inside it, and any revision BPS has published. Some series legitimately draw on several documents — inflation is compiled from the monthly releases and series charts listed on its page, and unemployment from the annual releases plus the BPS statistical table, with mixed vintages stated where they occur (only its 2024–2026 figures form a single vintage). GDP growth is the exception that proves the rule: it uses one release vintage only, because BPS revises past quarters.</li>
-        <li><strong>Published rates, not recomputed ones.</strong> The inflation chart plots the year-on-year rates BPS published. It never derives rates from index levels across the January 2024 base-year change (2018=100 → 2022=100; 90 cities → 150 regencies/cities). The same discipline applies to changes: where BPS publishes a change computed from unrounded figures (unemployment: −0.09 points for August 2026), the site shows the published change, not a subtraction of rounded rates.</li>
+        <li><strong>Published rates, not recomputed ones.</strong> The inflation chart plots the year-on-year rates BPS published. It never derives rates from index levels across the January 2024 base-year change (2018=100 → 2022=100; 90 cities → 150 regencies/cities). The same discipline applies to changes: where the change BPS publishes differs from a subtraction of the rounded rates (unemployment: −0.09 points for August 2026), the site shows the published change, not the subtraction.</li>
         <li><strong>Comparability is per series.</strong> Each regional series has its own boundary version and first comparable period. Pre-2022 figures for the combined Papua are never spliced onto the provinces created in 2022 — but an official back-series recalculated on consistent boundaries would be considered on its merits.</li>
         <li><strong>Province codes.</strong> Province codes follow the BPS statistical working-area codes (Keputusan Kepala BPS No. 750 Tahun 2025). They differ from the Kemendagri administrative codes for the six Papuan provinces; both are carried in the Regions CSV, alongside the stable province_id used to join data and map.</li>
         <li><strong>Like compared with like.</strong> Unemployment compares August with August; poverty is a March series; growth is year-on-year, never quietly quarter-on-quarter.</li>
@@ -77,4 +77,14 @@ export function render() {
       </dl>
     </section>
   </article>`;
+}
+
+// Home cards link here as #/sources?focus=src-<dataset> (re-audit P2):
+// scroll the requested dataset's row into view. The router skips its
+// scroll-to-top when a focus target is present.
+export function mount() {
+  const m = location.hash.match(/[?&]focus=([\w-]+)/);
+  if (!m) return;
+  const row = document.getElementById(m[1]);
+  if (row) requestAnimationFrame(() => row.scrollIntoView({ block: 'start' }));
 }
