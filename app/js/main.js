@@ -34,7 +34,12 @@ let navToken = 0;
 
 async function show() {
   const token = ++navToken;
-  const route = location.hash.replace(/^#\//, '').split('/')[0];
+  // A route may carry a query (e.g. #/sources?focus=src-gdp, used by the
+  // home cards' Source links): the route name ends at '/' or '?'.
+  const route = location.hash.replace(/^#\//, '').split(/[/?]/)[0];
+  // When a focus target is requested, the target page's mount() scrolls it
+  // into view; the usual scroll-to-top must not override that.
+  const hasFocusTarget = /[?&]focus=/.test(location.hash);
   navLinks.forEach(a => {
     const active = a.dataset.route === route && route in ROUTES;
     a.classList.toggle('active', active);
@@ -51,7 +56,7 @@ async function show() {
       <p><a href="#/">← Back to Home</a> · <a href="#/sources">Sources &amp; glossary</a></p>
     </article>`;
     view.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (!hasFocusTarget) window.scrollTo(0, 0);
     return;
   }
   document.title = TITLES[route];
@@ -66,7 +71,7 @@ async function show() {
     return;
   }
   view.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  if (!hasFocusTarget) window.scrollTo(0, 0);
 }
 
 window.addEventListener('hashchange', show);
