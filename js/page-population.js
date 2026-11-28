@@ -4,7 +4,7 @@
 // 13 million for every year, so shapes can be compared across years
 // without the scale quietly moving.
 import { POPULATION } from '../data/population.js';
-import { barChart, scaleLinear, narrowViewport, wireValuePanel } from './charts.js';
+import { barChart, scaleLinear, narrowViewport, wireValuePanel, watchBreakpoint } from './charts.js';
 import { fmtNum } from './format.js';
 import { downloadCsv } from './csv.js';
 
@@ -58,10 +58,10 @@ function pyramidTable(year) {
     `<tr><td><strong>All ages</strong></td><td colspan="3"><strong>${fmtNum(totalOf(year))} thousand</strong></td></tr>`;
 }
 
-export function render() {
-  const mid = POPULATION.years[2025];
-  const g75a = groupOf(2020, '75+')[3], g75b = groupOf(2050, '75+')[3];
-  const totalsChart = barChart({
+// Built by a function (not inline in render) so a breakpoint-crossing
+// redraw can rebuild the same chart in the new width class.
+function totalsChartSvg() {
+  return barChart({
     bars: YEARS.map(y => ({
       label: String(y), value: totalOf(y) / 1000,
       title: `${y}: ${fmtNum(totalOf(y))} thousand (projection)`,
@@ -70,6 +70,12 @@ export function render() {
     yMin: 0, yMax: 360, yTicks: [0, 100, 200, 300], yFormat: v => fmtNum(v, v % 1 ? 1 : 0),
     label: 'Bar chart of projected total population of Indonesia, 2020 to 2050, in millions',
   });
+}
+
+export function render() {
+  const mid = POPULATION.years[2025];
+  const g75a = groupOf(2020, '75+')[3], g75b = groupOf(2050, '75+')[3];
+  const totalsChart = totalsChartSvg();
   const growthPct = ((totalOf(2025) / totalOf(2020)) - 1) * 100;
   return `
   <article>
@@ -145,6 +151,12 @@ export function render() {
 
 export function mount() {
   wireValuePanel(document.getElementById('chart-value'), document.getElementById('chart-holder'));
+  // Breakpoint-crossing redraw (re-audit P1): both charts rebuild in the
+  // new width class; the pyramid keeps the year selected in currentYear.
+  const holder = document.getElementById('chart-holder');
+  if (holder) watchBreakpoint(holder, () => { holder.innerHTML = totalsChartSvg(); });
+  const pyrHolder = document.getElementById('pyr-svg');
+  if (pyrHolder) watchBreakpoint(pyrHolder, () => { pyrHolder.innerHTML = pyramidSvg(currentYear); });
   const buttons = [...document.querySelectorAll('.year-picker button')];
   const apply = y => {
     currentYear = y;
