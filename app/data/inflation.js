@@ -23,6 +23,12 @@ export const INFLATION = {
    "status": "final"
   },
   {
+   "title": "Perkembangan Indeks Harga Konsumen Januari 2026 (BRS No. 09/02/Th. XXIX) - BPS",
+   "url": "https://web-api.bps.go.id/download.php?f=1huFl5DMU1n8Y1dCw9He0lFUOG5OU0tXc0dwUWhrR3hWeXdPK2M1T1ZuS1psTnE5QVBCOWJJTFZHNWNwQ2RtZXBOaXorM3JZMjRDTmxhdUJlckwycml5WWJ0aFhQVENnMlJ3R2paUmwxOHJWeWpEdk5FZjRLYUl0ODJocHZqSENQMlhXOWVndnZEOTZYWnJ2RGtpSW42STVLMWlMZmRsSXpJa2ZYQT09",
+   "release": "2026-02-02",
+   "status": "final"
+  },
+  {
    "title": "Inflasi year-on-year (y-on-y) pada Februari 2026 sebesar 4,76 persen - BRS BPS",
    "url": "https://www.bps.go.id/id/pressrelease/2026/03/02/2551/perkembangan-indeks-harga-konsumen.html",
    "release": "2026-03-02",
@@ -60,6 +66,18 @@ export const INFLATION = {
   },
   {
    "title": "Inflasi year-on-year (y-on-y) pada Oktober 2026 sebesar 3,23 persen (seri BRS 2026) - BPS",
+   "url": "https://www.bps.go.id/id/pressrelease/2026/11/02/170347/inflasi-year-on-year--y-on-y--pada-oktober-2026-sebesar-3-23-persen-.html",
+   "release": "2026-11-02",
+   "status": "final"
+  },
+  {
+   "title": "Inflasi year-on-year (y-on-y) pada Oktober 2026 sebesar 3,23 persen (Sep 2026: 3,28 persen) - BPS",
+   "url": "https://www.bps.go.id/id/pressrelease/2026/11/02/170347/inflasi-year-on-year--y-on-y--pada-oktober-2026-sebesar-3-23-persen-.html",
+   "release": "2026-11-02",
+   "status": "final"
+  },
+  {
+   "title": "Inflasi year-on-year (y-on-y) pada Oktober 2026 sebesar 3,23 persen - BRS BPS",
    "url": "https://www.bps.go.id/id/pressrelease/2026/11/02/170347/inflasi-year-on-year--y-on-y--pada-oktober-2026-sebesar-3-23-persen-.html",
    "release": "2026-11-02",
    "status": "final"
@@ -264,52 +282,52 @@ export const INFLATION = {
   [
    "2026-01",
    3.55,
-   2
+   3
   ],
   [
    "2026-02",
    4.76,
-   3
+   4
   ],
   [
    "2026-03",
    3.48,
-   4
+   5
   ],
   [
    "2026-04",
    2.42,
-   5
+   6
   ],
   [
    "2026-05",
    3.08,
-   6
+   7
   ],
   [
    "2026-06",
    3.34,
-   7
+   8
   ],
   [
    "2026-07",
    2.88,
-   8
+   9
   ],
   [
    "2026-08",
    3.19,
-   9
+   10
   ],
   [
    "2026-09",
    3.28,
-   9
+   11
   ],
   [
    "2026-10",
    3.23,
-   9
+   12
   ]
  ]
 };
