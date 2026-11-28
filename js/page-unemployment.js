@@ -7,8 +7,10 @@
 // Rows taken from the BPS statistical table have no per-row release date
 // and say so (UNKNOWN, shown as —); the 2024–2026 triangle is anchored to
 // the single 2026 vintage (BRS No. 113/11/Th. XXIX). The headline change is
-// the change BPS published (0.09 points, from unrounded figures), never a
-// subtraction of the rounded rates printed here (which would give 0.10).
+// the change BPS published (0.09 points), never a subtraction of the
+// rounded rates printed here (which would give 0.10). The release itself
+// only notes that such differences arise from rounding; it does not state
+// how the published change was computed, so neither does this page.
 import { UNEMPLOYMENT } from '../data/unemployment.js';
 import { indicatorPage, mountIndicator } from './indicator.js';
 import { lineChart } from './charts.js';
@@ -41,7 +43,7 @@ function build() {
     latest: {
       value: fmtPct(latest.value),
       meta: `August ${yearOf(latest)} · percent of the labour force · Indonesia`,
-      basis: `BPS states a fall of 0.09 percentage points, computed from unrounded figures; the rounded rates shown (${fmtPct(prev.value)} and ${fmtPct(latest.value)}) subtract to 0.10. Comparison is with the same survey round a year earlier; February rounds are not mixed into this series.`,
+      basis: `BPS states a fall of 0.09 percentage points; the published change differs from subtraction of the displayed rounded rates (${fmtPct(prev.value)} and ${fmtPct(latest.value)} subtract to 0.10). Comparison is with the same survey round a year earlier; February rounds are not mixed into this series.`,
     },
     points: [
       `The pandemic peak is clearly visible: <strong>${fmtPct(peak.value)} in August ${yearOf(peak)}</strong>. The rate has fallen at every August reading since.`,
@@ -75,4 +77,4 @@ function build() {
 }
 
 export function render() { return indicatorPage(build()); }
-export function mount() { mountIndicator(build()); }
+export function mount() { mountIndicator(build); }
