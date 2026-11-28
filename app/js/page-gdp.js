@@ -22,6 +22,9 @@ function build() {
       color: p === latest[0] ? '#bc4b26' : '#14406b',
     })),
     yMin: 0, yMax: 6.5, yTicks: [0, 2, 4, 6], yFormat: v => fmtPct(v, 0),
+    // Axis ticks stay whole percents; the label above each bar keeps two
+    // decimals (5.47%, not 5%) — see barChart's valueFormat (re-audit P2).
+    valueFormat: v => fmtPct(v),
     label: 'Bar chart of Indonesian GDP growth, year-on-year, Q3 2024 to Q3 2026',
   });
   const tableRows = [...pts].reverse().map(([p, v]) => [quarterLabel(p), fmtPct(v)]);
@@ -61,4 +64,4 @@ function build() {
 }
 
 export function render() { return indicatorPage(build()); }
-export function mount() { mountIndicator(build()); }
+export function mount() { mountIndicator(build); }
