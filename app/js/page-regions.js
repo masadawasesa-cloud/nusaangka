@@ -88,7 +88,11 @@ function mapSvg(ds) {
   const min = Math.min(...values), max = Math.max(...values);
   const paths = PROVINCES.list.map(p => {
     const v = ds.get(p);
-    return `<path d="${PROVINCE_PATHS[p.id]}" fill="${fillFor(v, min, max)}" data-id="${p.id}"><title>${p.name}: ${v == null ? 'no data' : ds.format(v)}</title></path>`;
+    // The persisted selection (module-level selectedId) is drawn already
+    // highlighted, so a re-render never shows an unmarked map for a
+    // province the ranking still calls selected (re-audit P1/P2).
+    const sel = p.id === selectedId ? ' style="stroke:#bc4b26;stroke-width:2.2"' : '';
+    return `<path d="${PROVINCE_PATHS[p.id]}" fill="${fillFor(v, min, max)}" data-id="${p.id}"${sel}><title>${p.name}: ${v == null ? 'no data' : ds.format(v)}</title></path>`;
   }).join('');
   return { svg: `<svg viewBox="${MAP_VIEWBOX}" role="img" aria-label="Map of Indonesia's 38 provinces coloured by value">${paths}</svg>`, min, max };
 }
@@ -100,9 +104,17 @@ function rankList(ds) {
 
 const byName = [...PROVINCES.list].sort((a, b) => a.name.localeCompare(b.name));
 
+const DETAIL_HINT = 'Select a province on the map, in the ranking, or in the province list to see its figure.';
+
 export function render() {
   const ds = DATASETS[current];
   const { svg, min, max } = mapSvg(ds);
+  // Persist & reapply: if a province was selected before leaving this
+  // page, every surface renders it selected again — the province select,
+  // the map highlight, the ranking's aria-pressed (rankList reads
+  // selectedId) and this detail panel all agree.
+  const selProvince = selectedId ? PROVINCES.list.find(p => p.id === selectedId) : null;
+  const detailText = selProvince ? ds.describe(selProvince, ds.get(selProvince)) : DETAIL_HINT;
   return `
   <article>
     <p class="crumb"><a href="#/">Home</a> › <a href="#/regions">Regions</a></p>
@@ -125,14 +137,14 @@ export function render() {
         <label for="prov-select"><strong>Province</strong> (keyboard alternative to the map and ranking)</label><br>
         <select class="control" id="prov-select">
           <option value="">Choose a province…</option>
-          ${byName.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}
+          ${byName.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${p.name}</option>`).join('')}
         </select>
       </p>
       <div class="region-layout">
         <div class="map-box">
           <div id="map-holder">${svg}</div>
           <div id="legend-holder">${legendHtml(ds, min, max)}</div>
-          <p class="province-detail" id="province-detail" aria-live="polite">Select a province on the map, in the ranking, or in the province list to see its figure.</p>
+          <p class="province-detail" id="province-detail" aria-live="polite">${detailText}</p>
           <p><button class="btn secondary" id="ds-csv" type="button">Download this dataset as CSV</button></p>
         </div>
         <div>
@@ -186,6 +198,10 @@ export function mount() {
       el.addEventListener('click', () => highlight(el.dataset.id)));
   };
   wire();
+  // Reapply the persisted selection to the live DOM as well (select value,
+  // map stroke, aria-pressed, detail panel) so all four stay consistent
+  // after leaving and returning to this page.
+  if (selectedId && byId[selectedId]) highlight(selectedId);
   provSelect.addEventListener('change', () => highlight(provSelect.value || null));
 
   select.addEventListener('change', () => {
@@ -200,7 +216,7 @@ export function mount() {
     document.getElementById('ds-finding').innerHTML = ds.finding();
     wire();
     if (selectedId && byId[selectedId]) highlight(selectedId);
-    else detail.textContent = 'Select a province on the map, in the ranking, or in the province list to see its figure.';
+    else detail.textContent = DETAIL_HINT;
   });
 
   document.getElementById('ds-csv')?.addEventListener('click', () => {
