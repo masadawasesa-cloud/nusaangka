@@ -32,7 +32,7 @@ function build() {
     latest: {
       value: fmtPct(latest[1]),
       meta: `${quarterLabel(latest[0])} · year-on-year (not quarter-on-quarter, not cumulative) · Indonesia`,
-      basis: `${(latest[1] - prevQ[1]).toFixed(2)} percentage points against ${quarterLabel(prevQ[0])} (${fmtPct(prevQ[1])}); ${(latest[1] - yearAgo[1]).toFixed(2)} points against the same quarter a year earlier, ${quarterLabel(yearAgo[0])} (${fmtPct(yearAgo[1])}).`,
+      basis: `The growth rate is ${(latest[1] - prevQ[1]).toFixed(2)} percentage points ${latest[1] >= prevQ[1] ? 'higher' : 'lower'} than in ${quarterLabel(prevQ[0])} (${fmtPct(prevQ[1])}), and ${(latest[1] - yearAgo[1]).toFixed(2)} percentage points against the same quarter a year earlier, ${quarterLabel(yearAgo[0])} (${fmtPct(yearAgo[1])}). These are differences between year-on-year growth rates, measured in percentage points — not a quarter-on-quarter growth rate.`,
     },
     points: [
       `One vintage only: every point comes from BPS release No. 111/11/Th. XXIX of 5 November 2026 — Q2–Q3 2026 from its Table 5 and chart, the earlier quarters from the same release's Figure 8 chart of GDP growth 2024–2026.`,
@@ -40,6 +40,7 @@ function build() {
     ],
     chartTitle: 'GDP growth, Indonesia, Q3 2024 – Q3 2026 (% year-on-year)',
     chartSvg,
+    chartValue: `Selected: ${quarterLabel(latest[0])}: ${fmtPct(latest[1])} yoy (latest). Tap, click or focus any bar for its value.`,
     chartNote: 'The orange bar is the latest quarter. All values as printed in the 5 November 2026 release; later releases may revise them.',
     tableTitle: 'Data table — GDP growth, year-on-year',
     tableHead: ['Quarter', 'Growth (% yoy)'],
