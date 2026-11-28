@@ -190,6 +190,7 @@ export function mount() {
     if (provSelect.value !== (selectedId ?? '')) provSelect.value = selectedId ?? '';
     const ds = DATASETS[current];
     if (selectedId && byId[selectedId]) detail.textContent = ds.describe(byId[selectedId], ds.get(byId[selectedId]));
+    else detail.textContent = DETAIL_HINT;
   };
   const wire = () => {
     document.querySelectorAll('#map-holder path').forEach(el =>
