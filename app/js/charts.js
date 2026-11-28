@@ -1,53 +1,82 @@
 // Hand-written SVG charts. No chart library: for lines, bars and sparklines
 // a few scale functions and string templates are all this site needs, and
-// they keep the first load small. Every chart is an inline <svg> string with
-// a <title> on each mark, so values stay readable without a network or a
-// script-heavy tooltip layer.
+// they keep the first load small.
+//
+// Accessibility contract (audit P1-6/P1-7):
+// - Responsive for real: on a narrow viewport the chart is generated with a
+//   narrow viewBox and larger fonts, so rendered text stays around
+//   10-13 CSS px instead of shrinking with a 760-wide viewBox, and tick
+//   counts drop. The data table beside every chart stays the full record.
+// - Every mark carries data-point text and is keyboard-focusable
+//   (tabindex="0"); the page's value panel (see indicator.js) shows the
+//   focused/tapped point's text, so values do not depend on hover or on
+//   SVG <title> tooltips.
 
 export function scaleLinear([d0, d1], [r0, r1]) {
   const k = (r1 - r0) / (d1 - d0);
   return v => r0 + (v - d0) * k;
 }
 
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+// True on phone-width viewports at render time (charts are rendered in the
+// browser, so the viewport is known).
+export const narrowViewport = () =>
+  typeof window !== 'undefined' && window.innerWidth <= 560;
 
 // Line chart over a numeric x axis (real time spacing).
 // opts: { points: [{x, y, title}], w, h, yMin, yMax, yTicks, yFormat,
-//         xTicks: [{x, label}], breakX, breakLabel, label }
+//         xTicks: [{x, label}], breakX, breakLabel, label,
+//         series: [{points, dashed}], contextLabel, contextLabelAt: {x, y} }
+// When `series` is given it replaces the single path through `points`
+// (points should still list every mark to draw); a dashed series is how
+// sparse context points are shown without pretending to be a monthly path.
 export function lineChart(opts) {
-  const { points, yTicks, yFormat, xTicks } = opts;
-  const w = opts.w ?? 760, h = opts.h ?? 330;
-  const m = { l: 46, r: 16, t: 16, b: 36 };
+  const { yFormat } = opts;
+  const narrow = narrowViewport();
+  const w = opts.w ?? (narrow ? 400 : 760), h = opts.h ?? (narrow ? 300 : 330);
+  const fs = narrow ? 15 : 12; // axis font in viewBox units
+  const m = { l: narrow ? 52 : 46, r: 16, t: 16, b: 36 };
+  const points = opts.points;
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
   const xMin = opts.xMin ?? Math.min(...xs), xMax = opts.xMax ?? Math.max(...xs);
   const yMin = opts.yMin ?? Math.min(...ys), yMax = opts.yMax ?? Math.max(...ys);
   const X = scaleLinear([xMin, xMax], [m.l, w - m.r]);
   const Y = scaleLinear([yMin, yMax], [h - m.b, m.t]);
+  const yTicks = narrow && opts.yTicks.length > 4 ? opts.yTicks.filter((_, i) => i % 2 === 0 || i === opts.yTicks.length - 1) : opts.yTicks;
+  const xTicks = narrow && opts.xTicks.length > 5 ? opts.xTicks.filter((_, i) => i % 2 === 0) : opts.xTicks;
   let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(opts.label)}">`;
   for (const t of yTicks) {
     const y = Y(t);
     s += `<line x1="${m.l}" y1="${y}" x2="${w - m.r}" y2="${y}" stroke="#e2dac4" stroke-width="1"/>`;
-    s += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5d6b7a">${yFormat(t)}</text>`;
+    s += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="${fs}" fill="#44536a">${yFormat(t)}</text>`;
   }
   if (yMin < 0 && yMax > 0) {
     const y = Y(0);
     s += `<line x1="${m.l}" y1="${y}" x2="${w - m.r}" y2="${y}" stroke="#c9bd9c" stroke-width="1.4"/>`;
   }
   for (const t of xTicks) {
-    s += `<text x="${X(t.x)}" y="${h - 12}" text-anchor="middle" font-size="12" fill="#5d6b7a">${esc(t.label)}</text>`;
+    s += `<text x="${X(t.x)}" y="${h - 12}" text-anchor="middle" font-size="${fs}" fill="#44536a">${esc(t.label)}</text>`;
   }
   if (opts.breakX != null) {
     const x = X(opts.breakX);
     s += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${h - m.b}" stroke="#bc4b26" stroke-width="1.6" stroke-dasharray="5 4"/>`;
-    s += `<text x="${x + 7}" y="${m.t + 12}" font-size="12" fill="#bc4b26" font-weight="600">${esc(opts.breakLabel)}</text>`;
+    if (!narrow) s += `<text x="${x + 7}" y="${m.t + 12}" font-size="${fs}" fill="#bc4b26" font-weight="600">${esc(opts.breakLabel)}</text>`;
   }
-  const d = points.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
-  s += `<path d="${d}" fill="none" stroke="#14406b" stroke-width="2.4" stroke-linejoin="round"/>`;
+  const series = opts.series ?? [{ points, dashed: false }];
+  for (const ser of series) {
+    if (ser.points.length < 2) continue;
+    const d = ser.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
+    s += `<path d="${d}" fill="none" stroke="#14406b" stroke-width="2.4" stroke-linejoin="round"${ser.dashed ? ' stroke-dasharray="4 5" opacity="0.75"' : ''}/>`;
+  }
+  if (opts.contextLabel && opts.contextLabelAt) {
+    s += `<text x="${X(opts.contextLabelAt.x).toFixed(1)}" y="${Y(opts.contextLabelAt.y).toFixed(1)}" font-size="${fs}" fill="#44536a" font-style="italic">${esc(opts.contextLabel)}</text>`;
+  }
   for (const p of points) {
-    s += `<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3" fill="#14406b"><title>${esc(p.title)}</title></circle>`;
+    s += `<circle class="chart-pt" tabindex="0" role="button" aria-label="${esc(p.title)}" data-point="${esc(p.title)}" cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${narrow ? 5 : 4}" fill="#14406b"><title>${esc(p.title)}</title></circle>`;
   }
   const last = points[points.length - 1];
-  s += `<circle cx="${X(last.x).toFixed(1)}" cy="${Y(last.y).toFixed(1)}" r="5" fill="#bc4b26"><title>${esc(last.title)}</title></circle>`;
+  s += `<circle cx="${X(last.x).toFixed(1)}" cy="${Y(last.y).toFixed(1)}" r="5" fill="#bc4b26" aria-hidden="true"><title>${esc(last.title)}</title></circle>`;
   return s + '</svg>';
 }
 
@@ -55,8 +84,10 @@ export function lineChart(opts) {
 // opts: { bars: [{label, value, title}], yMin, yMax, yTicks, yFormat, label }
 export function barChart(opts) {
   const { bars, yTicks, yFormat } = opts;
-  const w = opts.w ?? 760, h = opts.h ?? 320;
-  const m = { l: 46, r: 16, t: 26, b: 36 };
+  const narrow = narrowViewport();
+  const w = opts.w ?? (narrow ? 400 : 760), h = opts.h ?? (narrow ? 300 : 320);
+  const fs = narrow ? 15 : 12, fsVal = narrow ? 15 : 13.5;
+  const m = { l: narrow ? 52 : 46, r: 16, t: 26, b: 36 };
   const yMin = opts.yMin ?? 0, yMax = opts.yMax ?? Math.max(...bars.map(b => b.value)) * 1.15;
   const Y = scaleLinear([yMin, yMax], [h - m.b, m.t]);
   const slot = (w - m.l - m.r) / bars.length;
@@ -65,15 +96,15 @@ export function barChart(opts) {
   for (const t of yTicks) {
     const y = Y(t);
     s += `<line x1="${m.l}" y1="${y}" x2="${w - m.r}" y2="${y}" stroke="#e2dac4"/>`;
-    s += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#5d6b7a">${yFormat(t)}</text>`;
+    s += `<text x="${m.l - 8}" y="${y + 4}" text-anchor="end" font-size="${fs}" fill="#44536a">${yFormat(t)}</text>`;
   }
   bars.forEach((b, i) => {
     const cx = m.l + slot * i + slot / 2;
     const y = Y(Math.max(b.value, yMin));
     const yBase = Y(Math.max(0, yMin));
-    s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${(yBase - y).toFixed(1)}" fill="${b.color ?? '#14406b'}" rx="3"><title>${esc(b.title)}</title></rect>`;
-    s += `<text x="${cx}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0e2f50">${yFormat(b.value)}</text>`;
-    s += `<text x="${cx}" y="${h - 12}" text-anchor="middle" font-size="12.5" fill="#5d6b7a">${esc(b.label)}</text>`;
+    s += `<rect class="chart-pt" tabindex="0" role="button" aria-label="${esc(b.title)}" data-point="${esc(b.title)}" x="${(cx - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${(yBase - y).toFixed(1)}" fill="${b.color ?? '#14406b'}" rx="3"><title>${esc(b.title)}</title></rect>`;
+    s += `<text x="${cx}" y="${(y - 8).toFixed(1)}" text-anchor="middle" font-size="${fsVal}" font-weight="700" fill="#0e2f50">${yFormat(b.value)}</text>`;
+    s += `<text x="${cx}" y="${h - 12}" text-anchor="middle" font-size="${fs}" fill="#44536a">${esc(b.label)}</text>`;
   });
   return s + '</svg>';
 }
@@ -89,14 +120,25 @@ export function sparkline(values, { w = 168, h = 40, stroke = '#14406b' } = {}) 
 }
 
 // Mini bars for the KPI cards when a series is categorical (quarters, years).
-export function sparkbars(values, { w = 168, h = 40 } = {}) {
+// opts.highlight: index of one bar to draw in the accent colour.
+export function sparkbars(values, { w = 168, h = 40, highlight = -1 } = {}) {
   const min = Math.min(0, ...values), max = Math.max(...values);
   const Y = scaleLinear([min, max], [h - 3, 3]);
   const slot = w / values.length, bw = slot * 0.55;
   let s = `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">`;
   values.forEach((v, i) => {
     const x = slot * i + (slot - bw) / 2, y = Y(Math.max(v, min)), base = Y(Math.max(0, min));
-    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(base - y, 1).toFixed(1)}" fill="#14406b" rx="1.5"/>`;
+    s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(base - y, 1).toFixed(1)}" fill="${i === highlight ? '#bc4b26' : '#14406b'}" rx="1.5"/>`;
   });
   return s + '</svg>';
+}
+
+// Wire a value panel to the focusable marks of a chart container: tapping,
+// clicking or keyboard-focusing a mark writes its data-point text into the
+// panel. Used by every chart page (audit P1-7).
+export function wireValuePanel(panel, container) {
+  if (!panel || !container) return;
+  const show = el => { if (el?.dataset?.point) panel.textContent = el.dataset.point; };
+  container.addEventListener('click', e => show(e.target.closest?.('[data-point]')));
+  container.addEventListener('focusin', e => show(e.target.closest?.('[data-point]')));
 }
